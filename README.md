@@ -53,6 +53,8 @@ BesPedia/
 ├── articles/
 │   └── ui-thread/
 │       └── index.html         # 第一篇可独立分享的互动文章
+├── docs/
+│   └── article-guide.md       # 简洁的文章与术语提示规范
 ├── tools/
 │   ├── check-site.mjs         # HTML 与本地链接检查
 │   └── serve.mjs              # 零依赖本地预览服务

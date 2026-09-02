@@ -12,6 +12,8 @@
 
 ## 新文章标准
 
+开始编写前，请先阅读简短的 [`docs/article-guide.md`](docs/article-guide.md)，复用其中的文章结构和术语提示机制。
+
 每篇文章放在 `articles/<ascii-slug>/index.html`，并满足：
 
 1. 用一句日常语言说明要解决的问题；

@@ -878,8 +878,83 @@
       color: var(--muted);
     }
 
+    .term-help {
+      position: relative;
+      display: inline-block;
+      color: inherit;
+      white-space: nowrap;
+    }
+
+    .term-help__label {
+      border-bottom: 1px dashed currentColor;
+    }
+
+    .term-help__button {
+      width: 19px;
+      height: 19px;
+      margin: 0 3px;
+      padding: 0;
+      border: 1px solid var(--blue);
+      border-radius: 50%;
+      color: var(--blue);
+      background: var(--surface);
+      cursor: help;
+      font: 800 12px/1 system-ui, sans-serif;
+      vertical-align: 1px;
+    }
+
+    .term-help__popover {
+      position: absolute;
+      z-index: 20;
+      bottom: calc(100% + 9px);
+      left: 0;
+      width: min(300px, calc(100vw - 48px));
+      padding: 12px 14px;
+      border: 1px solid var(--ink);
+      border-radius: 12px;
+      color: var(--ink);
+      background: var(--surface);
+      box-shadow: 4px 4px 0 rgba(23, 33, 55, 0.18);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.55;
+      white-space: normal;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(var(--term-shift, 0px), 4px);
+      transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+    }
+
+    .term-help[data-place="below"] .term-help__popover {
+      top: calc(100% + 9px);
+      bottom: auto;
+    }
+
+    .term-help:hover .term-help__popover,
+    .term-help:focus-within .term-help__popover,
+    .term-help[data-open="true"] .term-help__popover {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(var(--term-shift, 0px), 0);
+    }
+
+    .review-heading {
+      max-width: 760px;
+      margin-top: clamp(42px, 7vw, 68px);
+    }
+
+    .review-heading h3 {
+      margin-bottom: 10px;
+      font-size: clamp(24px, 3.4vw, 32px);
+    }
+
+    .review-heading > p:last-child {
+      margin-bottom: 0;
+      color: var(--muted);
+    }
+
     .review-list {
-      margin: 30px 0 0;
+      margin: 22px 0 0;
       padding: 0;
       counter-reset: review;
       display: grid;
@@ -894,6 +969,15 @@
       border-radius: 14px;
       position: relative;
       background: rgba(255, 255, 255, 0.68);
+    }
+
+    .review-list strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .review-list span {
+      color: var(--muted);
     }
 
     .review-list li::before {
@@ -1131,6 +1215,25 @@
       }
     }
 
+    @media (max-width: 360px) {
+      .term-help__popover,
+      .term-help[data-place="below"] .term-help__popover {
+        position: fixed;
+        top: auto;
+        right: 16px;
+        bottom: 16px;
+        left: 16px;
+        width: auto;
+        transform: translateY(4px);
+      }
+
+      .term-help:hover .term-help__popover,
+      .term-help:focus-within .term-help__popover,
+      .term-help[data-open="true"] .term-help__popover {
+        transform: translateY(0);
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html {
         scroll-behavior: auto;
@@ -1156,8 +1259,35 @@
       .sim-controls,
       .interaction-row,
       .sim-footnote,
-      .task-picker {
+      .task-picker,
+      .term-help__button {
         display: none;
+      }
+
+      .term-help {
+        white-space: normal;
+      }
+
+      .term-help__popover {
+        position: static;
+        display: inline;
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+        box-shadow: none;
+        font-size: inherit;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+      }
+
+      .term-help__popover::before {
+        content: "（";
+      }
+
+      .term-help__popover::after {
+        content: "）";
       }
 
       main {
@@ -1469,7 +1599,9 @@
       <div class="myths">
         <details>
           <summary>“业务逻辑不能写在 UI”＝业务逻辑都不能在 UI 线程运行？</summary>
-          <p>不是。代码应保持 UI 无关，但快速、有界、纯内存的方法可以由 UI 线程同步调用。分层解决依赖和复用，线程调度解决响应性。</p>
+          <p>
+            不是。代码应保持 UI 无关，但快速、<span class="term-help" data-term-help><span class="term-help__label">有界</span><button class="term-help__button" type="button" aria-label="解释术语：有界" aria-describedby="term-bounded" aria-expanded="false">?</button><span class="term-help__popover" id="term-bounded" role="tooltip">能说明任务在正常的最坏情况下多久一定会结束，不会随着输入无限增长，也不会等待时间不可控的外部资源。</span></span>、<span class="term-help" data-term-help><span class="term-help__label">纯内存</span><button class="term-help__button" type="button" aria-label="解释术语：纯内存" aria-describedby="term-memory-only" aria-expanded="false">?</button><span class="term-help__popover" id="term-memory-only" role="tooltip">只处理已经拿到的内存数据，不读文件、网络或设备。但纯内存不保证一定快：海量计算和等待锁仍可能卡住界面。</span></span>的方法可以由 UI 线程同步调用。分层解决依赖和复用，线程调度解决响应性。
+          </p>
         </details>
         <details>
           <summary>方法已经放进 Service，界面就不会卡了吗？</summary>
@@ -1485,12 +1617,33 @@
         </details>
       </div>
 
-      <ol class="review-list" aria-label="代码评审五问">
-        <li>它是否可能访问文件、网络、设备、外部进程或等待锁？</li>
-        <li>为什么能证明留在 UI 线程的工作快速而且有上界？</li>
-        <li>窗口关闭或用户再次点击时，旧任务和旧结果怎么办？</li>
-        <li>缓存什么时候失效，刷新失败后显示什么？</li>
-        <li>高风险提交前，是否重新校验了最新身份和状态？</li>
+      <div class="review-heading">
+        <p class="step-label">写代码前自检</p>
+        <h3 id="review-title">再问自己 5 个问题</h3>
+        <p>无论使用 SOUI、Qt 还是其他 UI 框架，都可以用这五问快速检查。只要有一项答不清楚，就值得停下来再想一遍。</p>
+      </div>
+
+      <ol class="review-list" aria-labelledby="review-title">
+        <li>
+          <strong>这里会不会“等别人”？</strong>
+          <span>读文件、访问网络、调用设备、启动外部程序或等待锁，都可能让完成时间变得不可预测；如果会，就不要让 UI 线程同步等待。</span>
+        </li>
+        <li>
+          <strong>它真的每次都能很快完成吗？</strong>
+          <span>不要只凭“我电脑上这次很快”；还要考虑数据变多、机器变慢和最坏情况，确认耗时有明确上限。</span>
+        </li>
+        <li>
+          <strong>任务完成时，界面还需要这个结果吗？</strong>
+          <span>用户可能已经关窗、切换页面或再次点击。旧任务应能取消或被忽略，旧结果不能覆盖新结果。</span>
+        </li>
+        <li>
+          <strong>缓存何时过期，刷新失败怎么办？</strong>
+          <span>要说清楚何时重新获取最新数据，以及失败时继续显示旧值、显示错误，还是允许用户重试。</span>
+        </li>
+        <li>
+          <strong>真正执行高风险操作前，还会再确认一次吗？</strong>
+          <span>删除、覆盖、授权写入等操作不能只相信旧缓存；提交前应重新确认当前用户身份和最新状态。</span>
+        </li>
       </ol>
     </section>
 
@@ -1673,6 +1826,67 @@
           matrixResult.textContent = `${button.textContent.trim()}：${button.dataset.explanation}`;
         });
       }
+
+      const termHelpItems = [...document.querySelectorAll("[data-term-help]")];
+      const positionTermHelp = (item) => {
+        const popover = item.querySelector(".term-help__popover");
+        const viewportWidth = document.documentElement.clientWidth;
+        const edgeGap = 16;
+        item.style.setProperty("--term-shift", "0px");
+        delete item.dataset.place;
+
+        if (window.getComputedStyle(popover).position === "fixed") {
+          return;
+        }
+
+        const initialRect = popover.getBoundingClientRect();
+        let shift = 0;
+        if (initialRect.left < edgeGap) {
+          shift = edgeGap - initialRect.left;
+        } else if (initialRect.right > viewportWidth - edgeGap) {
+          shift = viewportWidth - edgeGap - initialRect.right;
+        }
+        item.style.setProperty("--term-shift", `${Math.round(shift)}px`);
+
+        if (initialRect.top < edgeGap) {
+          item.dataset.place = "below";
+        }
+      };
+
+      const closeTermHelp = (except = null) => {
+        for (const item of termHelpItems) {
+          if (item !== except) {
+            item.dataset.open = "false";
+            item.querySelector(".term-help__button").setAttribute("aria-expanded", "false");
+          }
+        }
+      };
+
+      for (const item of termHelpItems) {
+        const button = item.querySelector(".term-help__button");
+        item.addEventListener("mouseenter", () => positionTermHelp(item));
+        item.addEventListener("focusin", () => positionTermHelp(item));
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          positionTermHelp(item);
+          const shouldOpen = item.dataset.open !== "true";
+          closeTermHelp(item);
+          item.dataset.open = String(shouldOpen);
+          button.setAttribute("aria-expanded", String(shouldOpen));
+        });
+      }
+
+      document.addEventListener("click", () => closeTermHelp());
+      window.addEventListener("resize", () => {
+        for (const item of termHelpItems) {
+          positionTermHelp(item);
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeTermHelp();
+        }
+      });
     })();
   </script>
 </body>
