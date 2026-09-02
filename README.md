@@ -4,6 +4,8 @@
 
 `Bes` 来自作者 Benson 的名字，也来自对 **Best** 的美好期待；`Pedia` 表示一个持续生长的知识集合。
 
+🌐 **在线阅读：** [bensonlaur.github.io/BesPedia](https://bensonlaur.github.io/BesPedia/)
+
 BesPedia 不追求堆满术语，而是希望每篇内容都能回答三个问题：
 
 1. 这件事到底是什么？
