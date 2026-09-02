@@ -1,0 +1,1679 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="通过餐厅比喻、卡顿模拟器和真实工程案例，在 5 分钟内理解业务逻辑、UI 线程和工作线程的正确边界。">
+  <meta name="theme-color" content="#fff8ec">
+  <title>别让前台跑去后厨：5 分钟看懂 UI 线程 · BesPedia</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fff8ec;
+      --paper-2: #f3e7d2;
+      --surface: #ffffff;
+      --ink: #172137;
+      --muted: #5e6675;
+      --line: #d9cbb4;
+      --coral: #e65035;
+      --coral-dark: #b83524;
+      --blue: #2369ad;
+      --blue-soft: #dcecfb;
+      --green: #237858;
+      --green-soft: #def3e8;
+      --yellow: #f3c75b;
+      --yellow-soft: #fff0b8;
+      --red-soft: #fbe0da;
+      --purple-soft: #ebe3fb;
+      --shadow: 0 18px 52px rgba(72, 51, 24, 0.12);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 5%, rgba(243, 199, 91, 0.35), transparent 24rem),
+        radial-gradient(circle at 92% 23%, rgba(35, 105, 173, 0.13), transparent 28rem),
+        var(--paper);
+      font-family: Inter, ui-rounded, "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+      line-height: 1.72;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-underline-offset: 4px;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--blue);
+      outline-offset: 4px;
+    }
+
+    .reading-progress {
+      position: fixed;
+      z-index: 20;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(23, 33, 55, 0.12);
+      pointer-events: none;
+    }
+
+    .reading-progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--coral);
+    }
+
+    .topbar {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 22px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .brand,
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border: 2px solid var(--ink);
+      border-radius: 12px 12px 12px 4px;
+      display: grid;
+      place-items: center;
+      background: var(--yellow);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .back-link {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    main {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1,
+    h2,
+    h3 {
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+    }
+
+    .hero {
+      padding: clamp(46px, 8vw, 94px) 0 72px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+      gap: clamp(36px, 7vw, 88px);
+      align-items: center;
+    }
+
+    .kicker {
+      margin-bottom: 14px;
+      color: var(--coral-dark);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin-bottom: 22px;
+      font-size: clamp(44px, 7vw, 76px);
+      line-height: 1.02;
+      letter-spacing: -0.06em;
+    }
+
+    h1 span {
+      display: block;
+      color: var(--coral);
+    }
+
+    .hero-lead {
+      max-width: 670px;
+      margin-bottom: 24px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .tag {
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.62);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .restaurant-scene {
+      position: relative;
+      min-height: 410px;
+      padding: 22px;
+      border: 2px solid var(--ink);
+      border-radius: 28px;
+      background: var(--blue);
+      box-shadow: 9px 9px 0 var(--ink);
+      transform: rotate(1deg);
+    }
+
+    .restaurant-sign {
+      width: max-content;
+      max-width: 100%;
+      margin: -45px auto 24px;
+      padding: 10px 18px;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      background: var(--yellow);
+      font-weight: 900;
+      text-align: center;
+      transform: rotate(-2deg);
+    }
+
+    .restaurant-room {
+      min-height: 330px;
+      padding: 22px;
+      border: 2px solid var(--ink);
+      border-radius: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      background: #fff7d6;
+    }
+
+    .room {
+      padding: 18px 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      background: var(--surface);
+    }
+
+    .room-icon {
+      display: block;
+      font-size: 58px;
+      line-height: 1.2;
+    }
+
+    .room strong {
+      display: block;
+      margin: 8px 0 4px;
+      font-size: 18px;
+    }
+
+    .room small {
+      color: var(--muted);
+    }
+
+    .order-ticket {
+      margin-top: 14px;
+      padding: 10px;
+      border: 1px dashed var(--ink);
+      border-radius: 8px;
+      background: var(--yellow-soft);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .scene-caption {
+      margin: 16px 4px 0;
+      color: #ffffff;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .lesson {
+      padding: clamp(62px, 9vw, 106px) 0;
+      border-top: 1px solid rgba(23, 33, 55, 0.12);
+    }
+
+    .lesson-heading {
+      max-width: 760px;
+      margin-bottom: 34px;
+    }
+
+    .step-label {
+      margin-bottom: 10px;
+      color: var(--coral-dark);
+      font-weight: 800;
+    }
+
+    h2 {
+      margin-bottom: 12px;
+      font-size: clamp(32px, 5vw, 50px);
+    }
+
+    .lesson-heading > p:last-child {
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .rule-banner {
+      padding: clamp(24px, 4vw, 38px);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      background: var(--yellow-soft);
+      box-shadow: 6px 6px 0 var(--ink);
+      font-size: clamp(20px, 3vw, 29px);
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .rule-banner em {
+      color: var(--coral-dark);
+      font-style: normal;
+    }
+
+    .terms {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .term {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .term span {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 30px;
+    }
+
+    .term h3 {
+      margin-bottom: 7px;
+      font-size: 19px;
+    }
+
+    .term p {
+      margin-bottom: 0;
+      color: var(--muted);
+    }
+
+    .simulator {
+      overflow: hidden;
+      border: 2px solid var(--ink);
+      border-radius: 26px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .sim-controls {
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--paper-2);
+    }
+
+    .sim-controls button,
+    .task-button {
+      min-height: 44px;
+      padding: 9px 15px;
+      border: 2px solid var(--ink);
+      border-radius: 11px;
+      background: var(--surface);
+      box-shadow: 3px 3px 0 var(--ink);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .sim-controls button[aria-pressed="true"] {
+      color: #ffffff;
+      background: var(--blue);
+    }
+
+    .sim-controls button:disabled {
+      opacity: 0.58;
+      cursor: not-allowed;
+    }
+
+    .sim-controls .run-button {
+      margin-left: auto;
+      color: #ffffff;
+      background: var(--coral);
+    }
+
+    .fake-app {
+      position: relative;
+      min-height: 390px;
+      background: #edf2f7;
+    }
+
+    .fake-titlebar {
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      color: #ffffff;
+      background: #202a3b;
+      font-size: 14px;
+    }
+
+    .traffic-lights {
+      display: flex;
+      gap: 7px;
+    }
+
+    .traffic-lights span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #f3c75b;
+    }
+
+    .traffic-lights span:first-child {
+      background: #ef6a55;
+    }
+
+    .traffic-lights span:last-child {
+      background: #52b788;
+    }
+
+    .fake-content {
+      padding: clamp(22px, 4vw, 38px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 0.7fr);
+      gap: 22px;
+    }
+
+    .fake-panel {
+      padding: 22px;
+      border: 1px solid #c9d3df;
+      border-radius: 16px;
+      background: #ffffff;
+    }
+
+    .fake-panel h3 {
+      margin-bottom: 14px;
+      font-size: 20px;
+    }
+
+    .heartbeat {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    .heartbeat-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 5px rgba(35, 120, 88, 0.14);
+    }
+
+    .fake-list {
+      margin: 20px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .fake-list li {
+      padding: 9px 0;
+      border-bottom: 1px solid #e4e9ef;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-line {
+      min-height: 54px;
+      margin-bottom: 18px;
+      color: var(--muted);
+    }
+
+    .task-progress {
+      height: 13px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #dfe6ee;
+    }
+
+    .task-progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--blue);
+    }
+
+    .interaction-row {
+      padding: 18px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: #ffffff;
+    }
+
+    .interaction-row button {
+      min-height: 44px;
+      padding: 9px 15px;
+      border: 1px solid #aab6c4;
+      border-radius: 10px;
+      background: #f7f9fb;
+      cursor: pointer;
+    }
+
+    .interaction-result {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .freeze-overlay {
+      position: absolute;
+      inset: 42px 0 63px;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: #ffffff;
+      background: rgba(23, 33, 55, 0.82);
+      text-align: center;
+    }
+
+    .freeze-overlay[hidden] {
+      display: none;
+    }
+
+    .freeze-overlay strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 24px;
+    }
+
+    .sim-footnote {
+      margin: 14px 18px 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .matrix-layout {
+      display: grid;
+      grid-template-columns: minmax(230px, 0.68fr) minmax(0, 1.32fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .task-picker {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .task-picker h3 {
+      margin-bottom: 6px;
+      font-size: 20px;
+    }
+
+    .task-picker > p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .task-buttons {
+      display: grid;
+      gap: 10px;
+    }
+
+    .task-button {
+      width: 100%;
+      text-align: left;
+    }
+
+    .task-button[aria-pressed="true"] {
+      color: #ffffff;
+      background: var(--coral);
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .matrix-wrap {
+      min-width: 0;
+    }
+
+    .matrix-axis-top {
+      margin: 0 0 9px 90px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .matrix-body {
+      display: grid;
+      grid-template-columns: 80px 1fr 1fr;
+      gap: 10px;
+    }
+
+    .matrix-y {
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .matrix-cell {
+      min-height: 170px;
+      padding: 18px;
+      border: 2px solid transparent;
+      border-radius: 18px;
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+
+    .matrix-cell:nth-of-type(2) {
+      background: var(--green-soft);
+    }
+
+    .matrix-cell:nth-of-type(3) {
+      background: var(--blue-soft);
+    }
+
+    .matrix-cell:nth-of-type(5) {
+      background: var(--yellow-soft);
+    }
+
+    .matrix-cell:nth-of-type(6) {
+      background: var(--red-soft);
+    }
+
+    .matrix-cell.active {
+      border-color: var(--ink);
+      transform: translateY(-3px);
+    }
+
+    .matrix-cell strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 17px;
+    }
+
+    .matrix-cell p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .matrix-result {
+      min-height: 64px;
+      margin: 14px 0 0 90px;
+      padding: 13px 16px;
+      border-left: 4px solid var(--coral);
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .workflow-step {
+      position: relative;
+      min-height: 210px;
+      padding: 22px;
+      border: 2px solid var(--ink);
+      border-radius: 19px;
+      background: var(--surface);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .workflow-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      right: -24px;
+      width: 32px;
+      height: 32px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--yellow);
+      font-weight: 900;
+      transform: translateY(-50%);
+    }
+
+    .workflow-number {
+      width: 34px;
+      height: 34px;
+      margin-bottom: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      background: var(--blue);
+      font-weight: 900;
+    }
+
+    .workflow-step h3 {
+      margin-bottom: 8px;
+      font-size: 19px;
+    }
+
+    .workflow-step p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .case-study {
+      padding: clamp(24px, 5vw, 44px);
+      border: 2px solid var(--ink);
+      border-radius: 28px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .case-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .case-header h3 {
+      margin-bottom: 8px;
+      font-size: clamp(24px, 4vw, 34px);
+    }
+
+    .case-header p {
+      margin-bottom: 0;
+      color: var(--muted);
+    }
+
+    .case-badge {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      border-radius: 999px;
+      color: var(--coral-dark);
+      background: var(--red-soft);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .timeline-title {
+      margin: 32px 0 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      font-weight: 800;
+    }
+
+    .timeline {
+      min-height: 64px;
+      display: flex;
+      overflow: hidden;
+      border-radius: 14px;
+      color: var(--ink);
+      background: var(--paper-2);
+    }
+
+    .timeline-segment {
+      min-width: 3px;
+      padding: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .timeline-segment.driver {
+      width: 79%;
+      background: var(--coral);
+      color: #ffffff;
+    }
+
+    .timeline-segment.other-scan {
+      width: 19%;
+      background: var(--yellow);
+    }
+
+    .timeline-segment.rest {
+      width: 2%;
+      background: var(--blue);
+    }
+
+    .timeline-legend {
+      margin: 14px 0 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      list-style: none;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .timeline-legend span {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .comparison {
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .comparison-item {
+      padding: 20px;
+      border-radius: 16px;
+      background: var(--paper);
+    }
+
+    .comparison-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .comparison-item strong {
+      display: block;
+      margin: 4px 0;
+      font-size: clamp(25px, 4vw, 38px);
+      line-height: 1.2;
+    }
+
+    .comparison-item small {
+      color: var(--muted);
+    }
+
+    .case-conclusion {
+      margin: 26px 0 0;
+      padding: 18px;
+      border-left: 5px solid var(--green);
+      background: var(--green-soft);
+      font-weight: 800;
+    }
+
+    .myths {
+      display: grid;
+      gap: 12px;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.76);
+    }
+
+    summary {
+      padding: 18px 20px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    details p {
+      margin: 0;
+      padding: 0 20px 20px;
+      color: var(--muted);
+    }
+
+    .review-list {
+      margin: 30px 0 0;
+      padding: 0;
+      counter-reset: review;
+      display: grid;
+      gap: 12px;
+      list-style: none;
+    }
+
+    .review-list li {
+      counter-increment: review;
+      padding: 16px 18px 16px 58px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      position: relative;
+      background: rgba(255, 255, 255, 0.68);
+    }
+
+    .review-list li::before {
+      content: counter(review);
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      background: var(--blue);
+      font-weight: 900;
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .memory-card {
+      min-height: 190px;
+      padding: 22px;
+      border: 2px solid var(--ink);
+      border-radius: 20px 20px 20px 6px;
+      background: var(--surface);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .memory-card:nth-child(2) {
+      background: var(--yellow-soft);
+    }
+
+    .memory-card:nth-child(3) {
+      background: var(--blue-soft);
+    }
+
+    .memory-card:nth-child(4) {
+      background: var(--green-soft);
+    }
+
+    .memory-card span {
+      display: block;
+      margin-bottom: 18px;
+      font-size: 32px;
+    }
+
+    .memory-card strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    .memory-card p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .final-note {
+      margin-top: 32px;
+      padding: clamp(24px, 5vw, 40px);
+      border-radius: 22px;
+      color: #ffffff;
+      background: var(--ink);
+      text-align: center;
+    }
+
+    .final-note p {
+      max-width: 760px;
+      margin: 0 auto;
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 800;
+    }
+
+    .article-footer {
+      padding: 44px 0 56px;
+      border-top: 1px solid rgba(23, 33, 55, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .article-footer p {
+      margin: 0;
+    }
+
+    @media (max-width: 860px) {
+      .hero,
+      .matrix-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .restaurant-scene {
+        width: min(100%, 560px);
+        margin: 12px auto 0;
+      }
+
+      .workflow,
+      .memory-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .workflow-step:not(:last-child)::after {
+        display: none;
+      }
+
+      .matrix-result {
+        margin-left: 0;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .terms,
+      .comparison,
+      .fake-content {
+        grid-template-columns: 1fr;
+      }
+
+      .sim-controls .run-button {
+        width: 100%;
+        margin-left: 0;
+      }
+
+      .fake-app {
+        min-height: 580px;
+      }
+
+      .freeze-overlay {
+        bottom: 84px;
+      }
+
+      .matrix-axis-top {
+        margin-left: 0;
+      }
+
+      .matrix-body {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .matrix-y {
+        grid-column: 1 / -1;
+        min-height: 30px;
+      }
+
+      .matrix-cell {
+        min-height: 190px;
+      }
+
+      .timeline {
+        min-height: 84px;
+      }
+
+      .timeline-segment {
+        padding: 5px;
+      }
+
+      .timeline-segment.other-scan,
+      .timeline-segment.rest {
+        font-size: 0;
+      }
+    }
+
+    @media (max-width: 500px) {
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .back-link {
+        max-width: 120px;
+        text-align: right;
+      }
+
+      h1 {
+        font-size: 46px;
+      }
+
+      .restaurant-scene {
+        min-height: 0;
+      }
+
+      .restaurant-room,
+      .workflow,
+      .memory-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .restaurant-room {
+        min-height: 0;
+      }
+
+      .matrix-axis-top {
+        display: none;
+      }
+
+      .matrix-body {
+        grid-template-columns: 1fr;
+      }
+
+      .matrix-cell {
+        min-height: 0;
+      }
+
+      .matrix-cell::before {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      #fast-domain::before,
+      #fast-ui::before {
+        content: "快速、有界";
+      }
+
+      #slow-domain::before,
+      #slow-ui::before {
+        content: "耗时或不可预测";
+      }
+
+      .case-header {
+        display: block;
+      }
+
+      .case-badge {
+        display: inline-block;
+        margin-top: 12px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        font-size: 11pt;
+      }
+
+      .reading-progress,
+      .topbar,
+      .sim-controls,
+      .interaction-row,
+      .sim-footnote,
+      .task-picker {
+        display: none;
+      }
+
+      main {
+        width: 100%;
+      }
+
+      .hero,
+      .lesson {
+        padding: 28px 0;
+      }
+
+      .restaurant-scene,
+      .rule-banner,
+      .simulator,
+      .workflow-step,
+      .case-study,
+      .memory-card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+
+      .fake-app {
+        min-height: auto;
+      }
+
+      details p {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="reading-progress" aria-hidden="true"><span id="reading-progress-fill"></span></div>
+
+  <header class="topbar">
+    <a class="brand" href="../../index.html" aria-label="返回 BesPedia 首页">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span>BesPedia</span>
+    </a>
+    <a class="back-link" href="../../index.html">← 返回知识库</a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="article-title">
+      <div>
+        <p class="kicker">#001 · 软件设计 · 小白友好</p>
+        <h1 id="article-title">别让前台<span>跑去后厨。</span></h1>
+        <p class="hero-lead">用一家餐厅，5 分钟看懂业务逻辑、UI 线程和工作线程到底该怎样分工。</p>
+        <div class="hero-meta" aria-label="文章信息">
+          <span class="tag">约 5 分钟</span>
+          <span class="tag">2 个互动</span>
+          <span class="tag">无需编程基础</span>
+          <span class="tag">2026-09-02</span>
+        </div>
+      </div>
+
+      <div class="restaurant-scene" aria-label="餐厅中的 UI 线程与工作线程比喻">
+        <div class="restaurant-sign">🍽️ 今天谁来干活？</div>
+        <div class="restaurant-room">
+          <div class="room">
+            <div>
+              <span class="room-icon" aria-hidden="true">🧑‍💼</span>
+              <strong>前台服务员</strong>
+              <small>UI 线程</small>
+            </div>
+            <div class="order-ticket">接单 · 回应 · 上菜</div>
+          </div>
+          <div class="room">
+            <div>
+              <span class="room-icon" aria-hidden="true">👨‍🍳</span>
+              <strong>后厨团队</strong>
+              <small>工作线程</small>
+            </div>
+            <div class="order-ticket">切菜 · 烹饪 · 等烤箱</div>
+          </div>
+        </div>
+        <p class="scene-caption">如果服务员亲自烤 30 分钟牛排，前台会发生什么？</p>
+      </div>
+    </section>
+
+    <section class="lesson" aria-labelledby="rule-title">
+      <div class="lesson-heading">
+        <p class="step-label">先记住这一句话</p>
+        <h2 id="rule-title">前台保持响应，后厨处理慢活</h2>
+        <p>这不是要求“所有业务逻辑都去后台”，而是先把两件经常混在一起的事分开。</p>
+      </div>
+
+      <div class="rule-banner">
+        业务规则<em>不依赖界面</em>；快速小事可以当场完成；慢活、等待和外部调用交给后台；最后回到 UI 线程更新界面。
+      </div>
+
+      <div class="terms">
+        <article class="term">
+          <span aria-hidden="true">🪟</span>
+          <h3>UI 线程</h3>
+          <p>负责点击、输入、布局和绘制。它一忙，整个窗口就像没人接待。</p>
+        </article>
+        <article class="term">
+          <span aria-hidden="true">📖</span>
+          <h3>业务逻辑</h3>
+          <p>软件真正的规则和流程，像菜谱。换界面时，菜谱不应该跟着重写。</p>
+        </article>
+        <article class="term">
+          <span aria-hidden="true">⚙️</span>
+          <h3>工作线程</h3>
+          <p>在后台处理耗时任务。完成后把结果交回 UI，而不是自己直接改控件。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="lesson" aria-labelledby="sim-title">
+      <div class="lesson-heading">
+        <p class="step-label">互动一 · 亲手比较</p>
+        <h2 id="sim-title">同样是扫描设备，为什么体验差这么多？</h2>
+        <p>先选择一种做法，点击“开始扫描”；扫描期间再试着操作一次界面。</p>
+      </div>
+
+      <div class="simulator">
+        <div class="sim-controls" role="group" aria-label="扫描执行方式">
+          <button type="button" data-sim-mode="blocked" aria-pressed="true">错误：UI 线程扫描</button>
+          <button type="button" data-sim-mode="worker" aria-pressed="false">正确：工作线程扫描</button>
+          <button class="run-button" id="run-simulation" type="button">开始 2.6 秒扫描</button>
+        </div>
+
+        <div class="fake-app" id="fake-app">
+          <div class="fake-titlebar">
+            <span>设备管理</span>
+            <span class="traffic-lights" aria-hidden="true"><span></span><span></span><span></span></span>
+          </div>
+          <div class="fake-content">
+            <div class="fake-panel">
+              <h3>当前界面</h3>
+              <div class="heartbeat">
+                <span class="heartbeat-dot" aria-hidden="true"></span>
+                <span>界面心跳：<span id="heartbeat-count">0</span></span>
+              </div>
+              <ul class="fake-list">
+                <li><span>窗口绘制</span><strong>等待任务</strong></li>
+                <li><span>鼠标点击</span><strong>可以响应</strong></li>
+                <li><span>消息队列</span><strong id="queue-state">畅通</strong></li>
+              </ul>
+            </div>
+            <div class="fake-panel">
+              <h3>扫描状态</h3>
+              <p class="status-line" id="simulation-status" aria-live="polite">还没有开始。当前选择：UI 线程同步扫描。</p>
+              <div class="task-progress" role="progressbar" aria-label="模拟扫描进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="simulation-progress"></span>
+              </div>
+            </div>
+          </div>
+          <div class="freeze-overlay" id="freeze-overlay" hidden>
+            <div>
+              <strong>前台去后厨了……</strong>
+              <span>消息正在排队，界面看起来像“卡死”。</span>
+            </div>
+          </div>
+          <div class="interaction-row">
+            <button id="try-interface" type="button">扫描时试着点我</button>
+            <span class="interaction-result" id="interaction-result" aria-live="polite">及时响应次数：0</span>
+          </div>
+        </div>
+        <p class="sim-footnote">这是安全模拟：页面没有真的阻塞浏览器。错误模式只是故意暂停界面反馈，用来展示消息排队的感受。</p>
+      </div>
+    </section>
+
+    <section class="lesson" aria-labelledby="matrix-title">
+      <div class="lesson-heading">
+        <p class="step-label">互动二 · 不背答案，学会判断</p>
+        <h2 id="matrix-title">一项工作到底该放哪里？</h2>
+        <p>点击左侧任务，看它落入哪个区域。真正需要回答的是：它是否依赖控件？耗时是否快速且有上界？</p>
+      </div>
+
+      <div class="matrix-layout">
+        <div class="task-picker">
+          <h3>选择一个任务</h3>
+          <p>同一个业务方法，定义位置和执行线程需要分别判断。</p>
+          <div class="task-buttons" role="group" aria-label="待分类任务">
+            <button class="task-button" type="button" data-target-cell="fast-domain" data-explanation="这是快速、有界的纯内存规则。它应该写在 UI 无关模块里，但由 UI 线程同步调用通常没有问题。" aria-pressed="true">校验 3 个必填参数</button>
+            <button class="task-button" type="button" data-target-cell="fast-ui" data-explanation="控件只能由 UI 线程更新，而且这项工作很短，直接执行最清楚。" aria-pressed="false">更新按钮文字</button>
+            <button class="task-button" type="button" data-target-cell="slow-domain" data-explanation="硬件和驱动耗时不可预测，即使今天只用 1 ms，也应按可能阻塞来设计。" aria-pressed="false">扫描授权硬件</button>
+            <button class="task-button" type="button" data-target-cell="slow-domain" data-explanation="耗时会随数据规模增长。业务逻辑保持 UI 无关，并由工作线程执行。" aria-pressed="false">排版 1000 块板件</button>
+            <button class="task-button" type="button" data-target-cell="slow-domain" data-explanation="文件读取属于 I/O，速度受磁盘、杀毒软件和文件大小影响，不能用一次快测量保证未来都快。" aria-pressed="false">读取 20 MB 订单文件</button>
+            <button class="task-button" type="button" data-target-cell="slow-ui" data-explanation="把这项工作拆开：后台读取和处理文件，形成值结果；UI 线程只负责最后绘制。" aria-pressed="false">读取文件后直接画界面</button>
+          </div>
+        </div>
+
+        <div class="matrix-wrap">
+          <div class="matrix-axis-top" aria-hidden="true">
+            <span>快速、有界</span>
+            <span>耗时或不可预测</span>
+          </div>
+          <div class="matrix-body" aria-label="任务执行位置判断矩阵">
+            <div class="matrix-y">UI 无关</div>
+            <div class="matrix-cell active" id="fast-domain">
+              <strong>✅ UI 可以同步调用</strong>
+              <p>代码属于业务层，本次执行很快。没必要为了“异步”增加竞态和生命周期复杂度。</p>
+            </div>
+            <div class="matrix-cell" id="slow-domain">
+              <strong>⚙️ 交给工作线程</strong>
+              <p>业务逻辑仍然独立于 UI，但本次执行不能占住事件循环。</p>
+            </div>
+
+            <div class="matrix-y">依赖 UI</div>
+            <div class="matrix-cell" id="fast-ui">
+              <strong>🪟 留在 UI 线程</strong>
+              <p>读取输入、切换状态、更新控件，本来就是前台的工作。</p>
+            </div>
+            <div class="matrix-cell" id="slow-ui">
+              <strong>✂️ 拆成两段</strong>
+              <p>后台完成慢活并产生结果，再回 UI 线程展示。不要让后台线程直接碰控件。</p>
+            </div>
+          </div>
+          <p class="matrix-result" id="matrix-result" aria-live="polite">校验 3 个必填参数：这是快速、有界的纯内存规则。它应该写在 UI 无关模块里，但由 UI 线程同步调用通常没有问题。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="lesson" aria-labelledby="flow-title">
+      <div class="lesson-heading">
+        <p class="step-label">正确姿势</p>
+        <h2 id="flow-title">一份任务怎样安全地走完？</h2>
+        <p>不是简单地“开一个线程”，还要处理输入快照、结果回传和窗口生命周期。</p>
+      </div>
+
+      <div class="workflow">
+        <article class="workflow-step">
+          <span class="workflow-number">1</span>
+          <h3>前台接单</h3>
+          <p>UI 线程读取输入、做即时校验，并形成不依赖控件的值快照。</p>
+        </article>
+        <article class="workflow-step">
+          <span class="workflow-number">2</span>
+          <h3>后厨处理</h3>
+          <p>工作线程执行文件、设备、网络或复杂计算，并报告进度与取消。</p>
+        </article>
+        <article class="workflow-step">
+          <span class="workflow-number">3</span>
+          <h3>结果回传</h3>
+          <p>通过消息或排队信号发送值结果，不把控件指针交给后台。</p>
+        </article>
+        <article class="workflow-step">
+          <span class="workflow-number">4</span>
+          <h3>前台上菜</h3>
+          <p>UI 确认窗口仍存在、结果没有过期，然后更新界面和按钮状态。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="lesson" aria-labelledby="case-title">
+      <div class="lesson-heading">
+        <p class="step-label">匿名真实案例</p>
+        <h2 id="case-title">窗口慢了 2.6 秒，真的是绘制问题吗？</h2>
+        <p>一次桌面软件诊断发现，直觉怀疑的 UI 绘制并不是主要瓶颈。</p>
+      </div>
+
+      <article class="case-study">
+        <div class="case-header">
+          <div>
+            <h3>打开维护窗口：约 2,590 ms</h3>
+            <p>窗口打开时同步重复扫描全部授权设备，其中大部分时间在等待当前并不存在的硬件驱动。</p>
+          </div>
+          <span class="case-badge">单机诊断样本，非 SLA</span>
+        </div>
+
+        <div class="timeline-title">
+          <span>初始化时间都去哪了？</span>
+          <span>2.59 秒</span>
+        </div>
+        <div class="timeline" role="img" aria-label="约 79% 用于等待不存在的硬件驱动，约 19% 用于其他授权扫描，约 2% 用于其余工作">
+          <div class="timeline-segment driver">等待不存在的驱动<br>约 2.05 s</div>
+          <div class="timeline-segment other-scan">其他扫描</div>
+          <div class="timeline-segment rest" aria-hidden="true"></div>
+        </div>
+        <ul class="timeline-legend">
+          <li><span style="background:#e65035"></span>等待不存在的硬件驱动：约 79%</li>
+          <li><span style="background:#f3c75b"></span>其他授权扫描：约 19%</li>
+          <li><span style="background:#2369ad"></span>其他初始化：约 2%</li>
+        </ul>
+
+        <div class="comparison">
+          <div class="comparison-item">
+            <span>完整重复扫描</span>
+            <strong>≈ 2,550 ms</strong>
+            <small>阻塞风险高</small>
+          </div>
+          <div class="comparison-item">
+            <span>读取已有状态</span>
+            <strong>≈ 31 ms</strong>
+            <small>普通展示真正需要的工作</small>
+          </div>
+          <div class="comparison-item">
+            <span>窗口绘制</span>
+            <strong>≈ 16 ms</strong>
+            <small>不是这次卡顿主体</small>
+          </div>
+        </div>
+
+        <p class="case-conclusion">正确顺序：先问“为什么重复做”，能可靠复用缓存就先消除重复工作；真正需要刷新且仍然很慢时，再把刷新放到后台。</p>
+      </article>
+    </section>
+
+    <section class="lesson" aria-labelledby="myth-title">
+      <div class="lesson-heading">
+        <p class="step-label">四个常见误区</p>
+        <h2 id="myth-title">听起来差不多，做起来完全不同</h2>
+        <p>展开问题，检查自己是否把分层、线程和缓存混成了一件事。</p>
+      </div>
+
+      <div class="myths">
+        <details>
+          <summary>“业务逻辑不能写在 UI”＝业务逻辑都不能在 UI 线程运行？</summary>
+          <p>不是。代码应保持 UI 无关，但快速、有界、纯内存的方法可以由 UI 线程同步调用。分层解决依赖和复用，线程调度解决响应性。</p>
+        </details>
+        <details>
+          <summary>方法已经放进 Service，界面就不会卡了吗？</summary>
+          <p>不会自动变快。UI 线程同步调用 Service 时，Service 仍在 UI 线程执行。如果它访问磁盘、网络、驱动或等待锁，界面照样会卡。</p>
+        </details>
+        <details>
+          <summary>用户主动点击“刷新”，阻塞几秒也没关系？</summary>
+          <p>主动点击只说明用户需要刷新，不代表用户同意窗口冻结。秒级刷新仍应后台执行，并显示刷新中、失败和重试状态。</p>
+        </details>
+        <details>
+          <summary>有缓存以后，高风险操作就不用重新检查了？</summary>
+          <p>缓存适合快速展示，不能代替删除、覆盖、授权写入等操作前的最新状态校验。校验如果慢，就异步做，而不是省略。</p>
+        </details>
+      </div>
+
+      <ol class="review-list" aria-label="代码评审五问">
+        <li>它是否可能访问文件、网络、设备、外部进程或等待锁？</li>
+        <li>为什么能证明留在 UI 线程的工作快速而且有上界？</li>
+        <li>窗口关闭或用户再次点击时，旧任务和旧结果怎么办？</li>
+        <li>缓存什么时候失效，刷新失败后显示什么？</li>
+        <li>高风险提交前，是否重新校验了最新身份和状态？</li>
+      </ol>
+    </section>
+
+    <section class="lesson" aria-labelledby="memory-title">
+      <div class="lesson-heading">
+        <p class="step-label">带走这四句话</p>
+        <h2 id="memory-title">薄 UI，快回调，后台干活，回 UI 交付</h2>
+      </div>
+
+      <div class="memory-grid">
+        <article class="memory-card">
+          <span aria-hidden="true">📖</span>
+          <strong>业务规则不依赖界面</strong>
+          <p>换 SOUI、Qt 或另一套壳时，核心规则仍能复用和测试。</p>
+        </article>
+        <article class="memory-card">
+          <span aria-hidden="true">⚡</span>
+          <strong>快速小事当场完成</strong>
+          <p>短、稳定、有上界的内存逻辑，不必为了异步而异步。</p>
+        </article>
+        <article class="memory-card">
+          <span aria-hidden="true">⚙️</span>
+          <strong>慢活和等待交给后台</strong>
+          <p>I/O、设备、网络、复杂计算和锁等待，不占住事件循环。</p>
+        </article>
+        <article class="memory-card">
+          <span aria-hidden="true">🪟</span>
+          <strong>回到 UI 更新界面</strong>
+          <p>后台只产生结果；控件和最终展示仍由 UI 线程负责。</p>
+        </article>
+      </div>
+
+      <div class="final-note">
+        <p>下一次窗口卡住时，先别急着优化绘制：看看是不是“前台服务员跑去后厨干慢活了”。</p>
+      </div>
+    </section>
+
+    <footer class="article-footer">
+      <p>BesPedia #001 · 作者 BensonLaur</p>
+      <p>内容 CC BY 4.0 · 页面代码 MIT</p>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const progressFill = document.getElementById("reading-progress-fill");
+      const updateReadingProgress = () => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0;
+        progressFill.style.width = `${Math.round(ratio * 100)}%`;
+      };
+
+      window.addEventListener("scroll", updateReadingProgress, { passive: true });
+      window.addEventListener("resize", updateReadingProgress);
+      updateReadingProgress();
+
+      const modeButtons = [...document.querySelectorAll("[data-sim-mode]")];
+      const runButton = document.getElementById("run-simulation");
+      const tryButton = document.getElementById("try-interface");
+      const heartbeatCount = document.getElementById("heartbeat-count");
+      const queueState = document.getElementById("queue-state");
+      const status = document.getElementById("simulation-status");
+      const progress = document.getElementById("simulation-progress");
+      const progressbar = progress.parentElement;
+      const freezeOverlay = document.getElementById("freeze-overlay");
+      const interactionResult = document.getElementById("interaction-result");
+
+      let simulationMode = "blocked";
+      let simulationRunning = false;
+      let heartbeat = 0;
+      let immediateClicks = 0;
+      let queuedClicks = 0;
+
+      window.setInterval(() => {
+        if (!simulationRunning || simulationMode === "worker") {
+          heartbeat += 1;
+          heartbeatCount.textContent = String(heartbeat);
+        }
+      }, 520);
+
+      const setMode = (mode) => {
+        if (simulationRunning) {
+          return;
+        }
+        simulationMode = mode;
+        for (const button of modeButtons) {
+          button.setAttribute("aria-pressed", String(button.dataset.simMode === mode));
+        }
+        progress.style.width = "0%";
+        progressbar.setAttribute("aria-valuenow", "0");
+        queueState.textContent = "畅通";
+        freezeOverlay.hidden = true;
+        status.textContent = mode === "blocked"
+          ? "还没有开始。当前选择：UI 线程同步扫描。"
+          : "还没有开始。当前选择：工作线程后台扫描。";
+      };
+
+      for (const button of modeButtons) {
+        button.addEventListener("click", () => setMode(button.dataset.simMode));
+      }
+
+      tryButton.addEventListener("click", () => {
+        if (simulationRunning && simulationMode === "blocked") {
+          queuedClicks += 1;
+          return;
+        }
+
+        immediateClicks += 1;
+        interactionResult.textContent = `及时响应次数：${immediateClicks}`;
+      });
+
+      runButton.addEventListener("click", () => {
+        if (simulationRunning) {
+          return;
+        }
+
+        simulationRunning = true;
+        queuedClicks = 0;
+        runButton.disabled = true;
+        for (const button of modeButtons) {
+          button.disabled = true;
+        }
+
+        const blocked = simulationMode === "blocked";
+        queueState.textContent = blocked ? "开始堆积" : "仍然畅通";
+        freezeOverlay.hidden = !blocked;
+        status.textContent = blocked
+          ? "UI 线程正在扫描，界面反馈暂时停住。"
+          : "工作线程正在扫描，UI 线程仍可响应。";
+
+        const startedAt = performance.now();
+        const duration = 2600;
+
+        const drawFrame = (now) => {
+          const ratio = Math.min(1, (now - startedAt) / duration);
+          if (!blocked) {
+            const percent = Math.round(ratio * 100);
+            progress.style.width = `${percent}%`;
+            progressbar.setAttribute("aria-valuenow", String(percent));
+          }
+
+          if (ratio < 1) {
+            window.requestAnimationFrame(drawFrame);
+            return;
+          }
+
+          simulationRunning = false;
+          runButton.disabled = false;
+          for (const button of modeButtons) {
+            button.disabled = false;
+          }
+          freezeOverlay.hidden = true;
+          progress.style.width = "100%";
+          progressbar.setAttribute("aria-valuenow", "100");
+          queueState.textContent = "畅通";
+
+          if (blocked) {
+            status.textContent = `扫描完成。刚才有 ${queuedClicks} 次操作只能等任务结束后才得到反馈。`;
+            interactionResult.textContent = `延迟响应：${queuedClicks} 次；及时响应：${immediateClicks} 次`;
+          } else {
+            status.textContent = "扫描完成。任务在后台执行，界面一直可以响应。";
+          }
+        };
+
+        window.requestAnimationFrame(drawFrame);
+      });
+
+      const taskButtons = [...document.querySelectorAll(".task-button")];
+      const matrixCells = [...document.querySelectorAll(".matrix-cell")];
+      const matrixResult = document.getElementById("matrix-result");
+
+      for (const button of taskButtons) {
+        button.addEventListener("click", () => {
+          for (const candidate of taskButtons) {
+            candidate.setAttribute("aria-pressed", String(candidate === button));
+          }
+          for (const cell of matrixCells) {
+            cell.classList.toggle("active", cell.id === button.dataset.targetCell);
+          }
+          matrixResult.textContent = `${button.textContent.trim()}：${button.dataset.explanation}`;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

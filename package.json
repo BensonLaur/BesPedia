@@ -1,0 +1,14 @@
+{
+  "name": "bespedia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "一个有趣、易懂、可互动的开源知识库，把真实学习与工程经验做成人人能看懂的网页。",
+  "type": "module",
+  "scripts": {
+    "check": "node tools/check-site.mjs",
+    "preview": "node tools/serve.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
