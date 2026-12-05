@@ -14,6 +14,12 @@ BesPedia 不追求堆满术语，而是希望每篇内容都能回答三个问�
 
 ## 开始阅读
 
+### #002 大语言模型是什么？
+
+换一段前文，猜一次续写，再用互动关系图看懂 GPT、Transformer 和人工神经网络的关系。
+
+[打开《大语言模型是什么？》](articles/llm/index.html)
+
 ### #001 别让前台跑去后厨
 
 用餐厅、卡顿模拟器和真实工程案例，在 5 分钟内理解业务逻辑、UI 线程和工作线程的正确边界。
@@ -53,8 +59,8 @@ npm run check
 BesPedia/
 ├── index.html                 # 知识库首页
 ├── articles/
-│   └── ui-thread/
-│       └── index.html         # 第一篇可独立分享的互动文章
+│   ├── llm/index.html          # 大语言模型互动讲解
+│   └── ui-thread/index.html    # UI 线程互动讲解
 ├── docs/
 │   └── article-guide.md       # 简洁的文章与术语提示规范
 ├── tools/

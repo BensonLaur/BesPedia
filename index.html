@@ -260,6 +260,11 @@
       box-shadow: 0 24px 60px rgba(58, 43, 25, 0.17);
     }
 
+    .article-list {
+      display: grid;
+      gap: 24px;
+    }
+
     .article-copy {
       padding: clamp(28px, 5vw, 56px);
     }
@@ -294,6 +299,33 @@
       display: grid;
       place-items: center;
       background: var(--blue);
+    }
+
+    .article-visual--llm {
+      background: radial-gradient(circle at top right, #57468a, transparent 70%), #251b45;
+    }
+
+    .model-layers {
+      width: min(100%, 290px);
+      display: grid;
+      gap: 7px;
+      color: #eee7fb;
+      font-size: 0.86rem;
+      text-align: center;
+    }
+
+    .model-layers strong {
+      padding: 8px 10px;
+      border: 1px solid #b2a3d7;
+      border-radius: 8px;
+      background: #372953;
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    .model-layers strong:last-child {
+      background: #e4f5a5;
+      color: var(--ink);
     }
 
     .restaurant {
@@ -516,7 +548,7 @@
         <h1 id="hero-title">复杂知识，<span>讲到一看就懂。</span></h1>
         <p class="hero-copy">BesPedia 把真实学习与工程经验，做成有故事、有互动、也经得起推敲的网页。</p>
         <div class="actions">
-          <a class="button" href="articles/ui-thread/">开始第一篇 <span aria-hidden="true">→</span></a>
+          <a class="button" href="articles/llm/index.html">阅读最新一篇 <span aria-hidden="true">→</span></a>
           <a class="button secondary" href="#why">它有什么不同？</a>
         </div>
       </div>
@@ -540,35 +572,53 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="latest-title">
+    <section class="section" id="articles" aria-labelledby="articles-title">
       <div class="section-heading">
-        <p class="eyebrow">Latest explainer</p>
-        <h2 id="latest-title">从一场 2.6 秒的卡顿开始</h2>
-        <p>为什么有些工作可以在 UI 线程完成，有些却必须交给后台？</p>
+        <h2 id="articles-title">互动文章</h2>
       </div>
 
-      <a class="article-card" href="articles/ui-thread/">
-        <div class="article-copy">
-          <span class="article-number">#001 · 软件设计</span>
-          <h3>别让前台跑去后厨：5 分钟看懂 UI 线程</h3>
-          <p>用一个不会真的冻住浏览器的卡顿实验，理解业务逻辑、UI 线程、工作线程和缓存之间的关系。</p>
-          <div class="article-meta">
-            <span>约 5 分钟</span>
-            <span>含 2 个互动</span>
-            <span>小白友好</span>
+      <div class="article-list">
+        <a class="article-card" href="articles/llm/index.html">
+          <div class="article-copy">
+            <span class="article-number">#002 · 人工智能</span>
+            <h3>大语言模型是什么？</h3>
+            <p>换一段前文，猜一次续写，再用互动关系图看懂 GPT、Transformer 和人工神经网络的关系。</p>
+            <div class="article-meta"><span>约 7 分钟</span></div>
           </div>
-        </div>
-        <div class="article-visual" aria-hidden="true">
-          <div class="restaurant">
-            <div class="restaurant-title">今日特别提醒</div>
-            <div class="restaurant-lanes">
-              <div class="restaurant-role"><span>🧑‍💼</span>前台<br>UI 线程</div>
-              <strong>⇄</strong>
-              <div class="restaurant-role"><span>👨‍🍳</span>后厨<br>工作线程</div>
+          <div class="article-visual article-visual--llm" aria-hidden="true">
+            <div class="model-layers">
+              <strong>GPT</strong>
+              <span>采用 ↓</span>
+              <strong>Transformer</strong>
+              <span>是一种 ↓</span>
+              <strong>人工神经网络架构</strong>
             </div>
           </div>
-        </div>
-      </a>
+        </a>
+
+        <a class="article-card" href="articles/ui-thread/index.html">
+          <div class="article-copy">
+            <span class="article-number">#001 · 软件设计</span>
+            <h3>别让前台跑去后厨：5 分钟看懂 UI 线程</h3>
+            <p>用一个不会真的冻住浏览器的卡顿实验，理解业务逻辑、UI 线程、工作线程和缓存之间的关系。</p>
+            <div class="article-meta">
+              <span>约 5 分钟</span>
+              <span>含 2 个互动</span>
+              <span>小白友好</span>
+            </div>
+          </div>
+          <div class="article-visual" aria-hidden="true">
+            <div class="restaurant">
+              <div class="restaurant-title">今日特别提醒</div>
+              <div class="restaurant-lanes">
+                <div class="restaurant-role"><span>🧑‍💼</span>前台<br>UI 线程</div>
+                <strong>⇄</strong>
+                <div class="restaurant-role"><span>👨‍🍳</span>后厨<br>工作线程</div>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
     </section>
 
     <section class="section" id="why" aria-labelledby="why-title">

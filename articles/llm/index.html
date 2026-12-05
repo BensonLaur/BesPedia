@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="换一段前文，猜一次续写，再用互动关系图看懂 GPT、Transformer 和人工神经网络的关系。">
+  <meta name="theme-color" content="#f8f5ee">
+  <title>大语言模型是什么？ · BesPedia</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f5ee;
+      --surface: #fffdf8;
+      --ink: #201935;
+      --muted: #575168;
+      --line: #dcd4e4;
+      --blue: #4e3ca1;
+      --violet: #eae4fb;
+      --lime: #e4f5a5;
+      --deck: #251b45;
+      --mono: ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 17px/1.75 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+    }
+
+    a { color: var(--blue); text-underline-offset: 0.22em; }
+    button, summary { font: inherit; }
+
+    :focus-visible {
+      outline: 3px solid var(--blue);
+      outline-offset: 4px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    p + p { margin-top: 1em; }
+    h2, h3 { line-height: 1.3; }
+    h2 { font-size: clamp(1.6rem, 4vw, 2.5rem); }
+    h3 { font-size: 1.13rem; }
+    .wrap { width: min(1104px, calc(100% - 40px)); margin-inline: auto; }
+    .measure { max-width: 43rem; }
+
+    .skip {
+      position: absolute;
+      top: 10px;
+      left: 16px;
+      z-index: 30;
+      padding: 10px 14px;
+      background: var(--surface);
+      transform: translateY(-150%);
+    }
+
+    .skip:focus { transform: none; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 77px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.88rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 850;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 33px;
+      height: 33px;
+      place-items: center;
+      border: 1.5px solid var(--ink);
+      border-radius: 11px 11px 11px 4px;
+      background: var(--lime);
+      box-shadow: 2px 2px var(--ink);
+      font: 800 1rem/1 var(--mono);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      align-items: center;
+      gap: clamp(28px, 6vw, 80px);
+      padding-block: clamp(44px, 8vw, 94px);
+    }
+
+    .article-meta {
+      margin-bottom: 12px;
+      color: var(--blue);
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    h1 {
+      font-size: clamp(2.65rem, 6.8vw, 5.35rem);
+      line-height: 1.08;
+      letter-spacing: -0.05em;
+    }
+
+    h1 span { white-space: nowrap; }
+
+    .subtitle {
+      margin-top: 18px;
+      color: var(--blue);
+      font-size: clamp(1.03rem, 2vw, 1.29rem);
+      font-weight: 750;
+      text-wrap: pretty;
+    }
+
+    .hero-lead { margin-top: 27px; }
+
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+      margin-top: 24px;
+      font-size: 0.94rem;
+      font-weight: 750;
+    }
+
+    .action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 1px solid var(--blue);
+      border-radius: 9px;
+      color: #fff;
+      background: var(--blue);
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .action:hover { background: var(--deck); }
+
+    .hero-figure {
+      margin: 0;
+      padding: clamp(22px, 4vw, 36px);
+      border: 1px solid var(--deck);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 90% 8%, #514084, transparent 62%),
+        repeating-linear-gradient(90deg, #ffffff0b 0 1px, transparent 1px 24px),
+        var(--deck);
+      box-shadow: 8px 8px 0 #dfd8ee;
+      color: #fff;
+    }
+
+    .hero-figure figcaption {
+      margin-bottom: 18px;
+      color: #e7dffa;
+      font-size: 0.88rem;
+      font-weight: 750;
+    }
+
+    .hero-layer {
+      padding: 12px 16px;
+      border: 1px solid #a899cc;
+      border-radius: 10px;
+      background: #352754;
+      font-size: 1.04rem;
+      font-weight: 750;
+    }
+
+    .hero-layer small {
+      display: block;
+      color: #e7dffa;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .hero-layer:last-child { background: var(--lime); color: var(--ink); }
+    .hero-layer:last-child small { color: #403953; }
+
+    .hero-edge {
+      margin-left: 23px;
+      padding-left: 13px;
+      border-left: 1px solid #c0afd9;
+      color: #e7dffa;
+      font-size: 0.78rem;
+    }
+
+    .lesson {
+      padding-block: clamp(36px, 6vw, 68px);
+      border-top: 1px solid var(--line);
+    }
+
+    .lesson-intro { max-width: 43rem; margin: 12px 0 22px; color: var(--muted); }
+
+    .demo-panel {
+      display: grid;
+      gap: 16px;
+      padding: clamp(16px, 4vw, 30px);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--surface);
+    }
+
+    .demo-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+      margin: 0 0 12px;
+      padding: 0;
+      border: 0;
+    }
+
+    .demo-choices legend { padding: 0; margin-block-end: 8px; font-weight: 750; }
+
+    .demo-choices label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .demo-choices label:has(:checked) { border-color: var(--blue); background: var(--violet); }
+    .demo-choices input { margin: 0; accent-color: var(--blue); }
+
+    .completion {
+      min-height: 4.2em;
+      padding: 14px 16px;
+      border-left: 4px solid var(--blue);
+      border-radius: 0 8px 8px 0;
+      background: var(--violet);
+      font-size: clamp(1rem, 3vw, 1.3rem);
+      font-weight: 700;
+    }
+
+    .completion-answer {
+      padding: 0 0.24em;
+      border-radius: 4px;
+      background: var(--lime);
+      color: var(--ink);
+    }
+
+    .demo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      margin-top: 14px;
+    }
+
+    .demo-note, .plot-caption, .source-note { color: var(--muted); font-size: 0.9rem; }
+    .demo-fallback p + p { margin-top: 0.5em; }
+    .lesson-copy { max-width: 43rem; margin-top: 20px; }
+
+    .neuron {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 20px;
+      padding: clamp(14px, 4vw, 24px);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--surface);
+    }
+
+    .neuron-inputs { display: grid; gap: 5px; }
+    .neuron-inputs span, .neuron-box { padding: 7px 9px; border-radius: 7px; background: var(--violet); }
+    .neuron-box { text-align: center; font-weight: 750; }
+    .neuron-arrow { color: var(--blue); text-align: center; }
+    .plot-caption { grid-column: 1 / -1; }
+
+    .main-map {
+      padding: clamp(14px, 4vw, 30px);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--surface);
+    }
+
+    .map-track {
+      display: grid;
+      grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.15fr) auto minmax(0, 1.35fr);
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .map-node {
+      min-width: 0;
+      min-height: 46px;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--violet);
+      color: var(--ink);
+      text-align: center;
+      overflow-wrap: anywhere;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .map-node:hover { border-color: var(--blue); }
+    .map-node:disabled { cursor: default; }
+    .map-node[aria-pressed="true"] { border-color: var(--deck); background: var(--deck); color: #fff; }
+
+    .map-edge {
+      align-self: center;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .map-edge::after { content: "→" / ""; margin-left: 0.23em; font: bold 1rem var(--mono); }
+
+    .map-membership {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px 10px;
+      margin-top: 12px;
+      font-weight: 750;
+    }
+
+    .map-notes {
+      margin: 18px 0 0;
+      padding: 12px 15px;
+      border-left: 3px solid var(--blue);
+      background: #f3effa;
+    }
+
+    .map-notes div + div { margin-top: 0.6em; }
+    .map-notes dt { font-weight: 850; }
+    .map-notes dd { margin: 0; }
+
+    .disclosure {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .disclosure > summary {
+      min-height: 44px;
+      padding: 10px 15px;
+      color: var(--blue);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .disclosure[open] > summary { border-bottom: 1px solid var(--line); }
+
+    .disclosure-body { padding: clamp(12px, 3vw, 24px); }
+
+    .family, .family ul {
+      margin: 8px 0 18px;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .family ul {
+      margin: 5px 0 4px 0.4em;
+      padding-left: 0.9em;
+      border-left: 1px solid #a99ac8;
+    }
+
+    .family li + li { margin-top: 5px; }
+    .family .relation { margin-right: 0.45em; color: var(--blue); font-size: 0.84em; }
+    .map-branches { display: grid; gap: 7px; margin: 14px 0; padding: 0; list-style: none; }
+
+    .map-route {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 7px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .map-route:first-child { background: var(--violet); }
+    .map-route .route-model { font-weight: 750; }
+    .map-route small { display: block; color: var(--muted); font-size: 0.78rem; }
+
+    .memory {
+      display: grid;
+      gap: 7px;
+      margin: 18px 0;
+      padding-left: 1.5em;
+    }
+
+    .source-list { margin: 0; padding-left: 1.3em; }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 24px;
+      padding-block: 24px 40px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* 术语提示沿用第一篇文章的交互结构。 */
+    .term-help {
+      position: relative;
+      display: inline-block;
+      color: inherit;
+      white-space: nowrap;
+    }
+
+    .term-help__label {
+      border-bottom: 1px dashed currentColor;
+    }
+
+    .term-help__button {
+      width: 19px;
+      height: 19px;
+      margin: 0 3px;
+      padding: 0;
+      border: 1px solid var(--blue);
+      border-radius: 50%;
+      color: var(--blue);
+      background: var(--surface);
+      cursor: help;
+      font: 800 12px/1 system-ui, sans-serif;
+      vertical-align: 1px;
+    }
+
+    .term-help__popover {
+      position: absolute;
+      z-index: 20;
+      bottom: calc(100% + 9px);
+      left: var(--term-left, auto);
+      right: var(--term-right, 0px);
+      width: min(300px, calc(100vw - 48px));
+      padding: 12px 14px;
+      border: 1px solid var(--ink);
+      border-radius: 12px;
+      color: var(--ink);
+      background: var(--surface);
+      box-shadow: 4px 4px 0 rgba(23, 33, 55, 0.18);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.55;
+      white-space: normal;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(4px);
+      transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+    }
+
+    .term-help[data-place="below"] .term-help__popover {
+      top: calc(100% + 9px);
+      bottom: auto;
+    }
+
+    .term-help:hover .term-help__popover,
+    .term-help:focus-within .term-help__popover,
+    .term-help[data-open="true"] .term-help__popover {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 360px) {
+      .term-help__popover,
+      .term-help[data-place="below"] .term-help__popover {
+        position: fixed;
+        top: auto;
+        right: 16px;
+        bottom: 16px;
+        left: 16px;
+        width: auto;
+        transform: translateY(4px);
+      }
+
+      .term-help:hover .term-help__popover,
+      .term-help:focus-within .term-help__popover,
+      .term-help[data-open="true"] .term-help__popover {
+        transform: translateY(0);
+      }
+    }
+
+    .term-help[data-dismissed="true"] .term-help__popover {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    @media (hover: none) {
+      .term-help__popover { pointer-events: none; }
+    }
+
+    @media screen and (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-figure { max-width: 33rem; }
+    }
+
+    @media screen and (max-width: 560px) {
+      .wrap { width: calc(100% - 32px); }
+      .neuron, .map-track, .map-route { grid-template-columns: 1fr; }
+      .neuron-arrow { line-height: 1.25; }
+      .map-edge::after { content: "↓" / ""; }
+      .map-track .map-node { justify-self: stretch; }
+      .map-route { gap: 2px; }
+      .map-route .map-edge { text-align: left; }
+      .family ul { margin-left: 0.15em; padding-left: 0.55em; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .term-help__popover { transition: none; }
+    }
+
+    @media print {
+      body { background: #fff; font-size: 10.5pt; }
+      .wrap { width: 100%; }
+      .topbar, .skip, .hero-links, .demo-interactive, .term-help__button { display: none; }
+      .hero { grid-template-columns: 1fr; padding-block: 0 14px; }
+      .hero-figure { display: none; }
+      h1 { font-size: 28pt; }
+      h2 { font-size: 18pt; }
+      h2, h3 { break-after: avoid; }
+      .lesson { padding-block: 14px; }
+      .demo-panel, .neuron, .main-map, .map-route { break-inside: avoid; }
+      .demo-fallback[hidden], .map-notes div[hidden] { display: block !important; }
+      .map-node[aria-pressed="true"] { background: none; color: var(--ink); }
+      .term-help { white-space: normal; }
+
+      .term-help .term-help__popover,
+      .term-help[data-dismissed="true"] .term-help__popover {
+        position: static;
+        display: inline;
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+        box-shadow: none;
+        font-size: inherit;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+      }
+
+      .term-help__popover::before { content: "（"; }
+      .term-help__popover::after { content: "）"; }
+      .disclosure::details-content { content-visibility: visible; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#article">跳到正文</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">B</span>BesPedia</a>
+    <a href="../../index.html#articles">全部文章</a>
+  </header>
+
+  <main id="article" class="wrap" tabindex="-1">
+    <header class="hero">
+      <div>
+        <p class="article-meta">#002 · 人工智能 · 约 7 分钟</p>
+        <h1><span>大语言模型</span><wbr><span>是什么？</span></h1>
+        <p class="subtitle">一张图看懂 GPT、Transformer 和人工神经网络的关系</p>
+        <div class="hero-lead">
+          <p><strong>GPT 背后的神经网络，和我们大脑里的神经元有什么关系？</strong></p>
+          <p>大脑研究启发了早期的人工神经网络。今天的<strong>大语言模型（LLM）</strong>是一类从大量数据中学习语言规律的模型。以 GPT 为例，它生成文字时，会根据前文一小段一小段地往下接。</p>
+        </div>
+        <nav class="hero-links" aria-label="本文互动">
+          <a class="action" href="#complete">试试续写</a>
+          <a href="#relationship">查看关系图 <span aria-hidden="true">↓</span></a>
+        </nav>
+      </div>
+
+      <figure class="hero-figure">
+        <figcaption>从 GPT 往下看</figcaption>
+        <div class="hero-layer">GPT <small>处理语言的模型家族</small></div>
+        <div class="hero-edge">采用 ↓</div>
+        <div class="hero-layer">Transformer <small>组织信息计算的方式</small></div>
+        <div class="hero-edge">是一种 ↓</div>
+        <div class="hero-layer">人工神经网络架构 <small>决定计算单元如何连接和协作</small></div>
+      </figure>
+    </header>
+
+    <section class="lesson" id="complete" aria-labelledby="complete-title">
+      <h2 id="complete-title">换一段前文，接下来会写什么？</h2>
+      <p class="lesson-intro">选一个场景。猜猜「她走过去，准备把窗户……」会怎么接，再揭晓。两次续写的句子开头一样，变的是前文。</p>
+      <div class="demo-panel">
+        <div id="demo-interactive" class="demo-interactive" hidden>
+          <fieldset class="demo-choices">
+            <legend>选择前文</legend>
+            <label><input name="context" type="radio" value="rain" checked> 外面下雨了</label>
+            <label><input name="context" type="radio" value="stuffy"> 屋里有点闷</label>
+          </fieldset>
+          <div class="completion" aria-live="polite" aria-atomic="true">
+            <span id="completion-context">外面下雨了，窗户还开着。</span><br>
+            她走过去，准备把窗户<span id="completion-blank">……</span><mark id="completion-answer" class="completion-answer" hidden></mark><span id="completion-period" hidden>。</span>
+          </div>
+          <div class="demo-actions">
+            <button id="reveal-completion" class="action" type="button" aria-controls="completion-answer" aria-expanded="false">揭晓续写</button>
+            <span class="demo-note">预设的教学示例，结果由页面直接显示。</span>
+          </div>
+        </div>
+        <div id="demo-fallback" class="demo-fallback">
+          <p>外面下雨了，窗户还开着。她走过去，准备把窗户<strong>关上</strong>。</p>
+          <p>房间里很闷，窗户还关着。她走过去，准备把窗户<strong>打开</strong>。</p>
+          <p class="demo-note">预设的教学示例。</p>
+        </div>
+      </div>
+      <div class="lesson-copy">
+        <p><strong>前文会改变接下来哪些内容更合适。</strong>实际模型先把文本切成小片段，叫 <span class="term-help" data-term-help><span class="term-help__label">token</span><button class="term-help__button" type="button" aria-label="解释术语：token" aria-describedby="term-token" aria-expanded="false">?</button><span class="term-help__popover" id="term-token" role="tooltip">模型处理文本的基本单位。一个 token 可能是一个字、几个字或标点，具体取决于模型的切分规则。</span></span>。以 GPT 为例，模型根据已有内容算出下一个 token 的候选概率。选出来的片段加入前文，接着预测下一片段。</p>
+        <p>训练中，预测会和原文的下一片段比较。训练程序根据误差更新模型的<strong>权重</strong>，也就是计算中会被学习和调整的数值。</p>
+      </div>
+    </section>
+
+    <section class="lesson" aria-labelledby="brain-title">
+      <h2 id="brain-title">「神经网络」里的「神经」从哪来？</h2>
+      <p class="lesson-intro">生物神经元可以整合来自多个地方的信号。早期的人工神经元借用了其中一个想法：多个输入可以影响同一个输出，每个输入的影响有强有弱。</p>
+      <figure class="neuron" aria-label="人工神经元的简化计算示意">
+        <div class="neuron-inputs">
+          <span>输入 A × 它的权重</span>
+          <span>输入 B × 它的权重</span>
+          <span>输入 C × 它的权重</span>
+        </div>
+        <span class="neuron-arrow" aria-hidden="true">➜</span>
+        <div class="neuron-box">合起来再计算</div>
+        <span class="neuron-arrow" aria-hidden="true">➜</span>
+        <div class="neuron-box">得到一个输出</div>
+        <figcaption class="plot-caption">权重决定每路输入对计算结果有多大影响。图中画的是单个计算单元。</figcaption>
+      </figure>
+      <div class="measure">
+        <p>许多这样的计算单元可以连成多层，上一层的计算结果会交给下一层继续处理。<strong>人工神经网络是用数学运算连接起来的模型。</strong>到了 GPT 这一类模型，组织这些计算的一种方式，就是 Transformer。</p>
+      </div>
+    </section>
+
+    <section class="lesson" id="relationship" aria-labelledby="map-title">
+      <h2 id="map-title">GPT、Transformer 和神经网络怎么连？</h2>
+      <p class="lesson-intro">从 GPT 开始，顺着连线读。点一个名词，可以查看它在图里的意思。</p>
+      <div class="main-map" id="main-map">
+        <div class="map-track">
+          <button type="button" class="map-node" data-map-node="gpt" aria-controls="map-note-gpt" aria-pressed="true" disabled>GPT</button>
+          <span class="map-edge">采用</span>
+          <button type="button" class="map-node" data-map-node="transformer" aria-controls="map-note-transformer" aria-pressed="false" disabled>Transformer</button>
+          <span class="map-edge">是一种</span>
+          <button type="button" class="map-node" data-map-node="network" aria-controls="map-note-network" aria-pressed="false" disabled>人工神经网络架构</button>
+        </div>
+        <div class="map-membership">
+          <span>GPT</span><span class="map-edge">属于</span>
+          <button type="button" class="map-node" data-map-node="llm" aria-controls="map-note-llm" aria-pressed="false" disabled>大语言模型（LLM）</button>
+        </div>
+        <dl class="map-notes" aria-live="polite" aria-atomic="true">
+          <div id="map-note-gpt"><dt>GPT</dt><dd>一个大语言模型家族。这里用它举例，说明模型怎样根据前文往下写。</dd></div>
+          <div id="map-note-transformer"><dt>Transformer</dt><dd>一种安排网络计算的架构。它的注意力机制会根据当前输入，计算已有内容中哪些信息对这一步更有用。</dd></div>
+          <div id="map-note-network"><dt>人工神经网络架构</dt><dd>网络的组织方式，决定计算单元怎样连接，信息怎样逐层处理。Transformer、卷积神经网络都是例子。</dd></div>
+          <div id="map-note-llm"><dt>大语言模型（LLM）</dt><dd>一类擅长处理语言的模型。聊天、改写和生成代码，都是这类模型可以支持的用途。</dd></div>
+        </dl>
+      </div>
+
+      <details class="disclosure" id="full-map">
+        <summary>展开完整关系图</summary>
+        <div class="disclosure-body">
+          <h3>从人工智能到神经网络</h3>
+          <ul class="family">
+            <li><strong>人工智能（AI）</strong>
+              <ul>
+                <li><span class="relation">包括</span>基于规则的推理等</li>
+                <li><span class="relation">包括</span><strong>机器学习（ML）</strong>
+                  <ul>
+                    <li><span class="relation">可使用</span>决策树、支持向量机等模型</li>
+                    <li><span class="relation">可使用</span><strong>人工神经网络</strong>，有浅层和深层之分</li>
+                    <li><span class="relation">包含</span><strong>深度学习</strong>，通常使用深层神经网络学习数据里的规律</li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+
+          <h3>从网络架构到实际用途</h3>
+          <ul class="map-branches">
+            <li class="map-route"><span>Transformer</span><span class="map-edge">例如</span><span class="route-model">GPT（大语言模型）</span><span class="map-edge">用于</span><span>对话、写作、代码生成</span></li>
+            <li class="map-route"><span>Transformer</span><span class="map-edge">例如</span><span class="route-model">Whisper</span><span class="map-edge">用于</span><span>语音识别、自动字幕</span></li>
+            <li class="map-route"><span>循环神经网络（RNN）</span><span class="map-edge">用在</span><span class="route-model">Deep Speech 2</span><span class="map-edge">用于</span><span>语音识别</span></li>
+            <li class="map-route"><span>Transformer</span><span class="map-edge">变体</span><span class="route-model">视觉 Transformer（ViT）</span><span class="map-edge">用于</span><span>图像分类</span></li>
+            <li class="map-route"><span>卷积神经网络（CNN）</span><span class="map-edge">例如</span><span class="route-model">ResNet</span><span class="map-edge">用于</span><span>图像识别</span></li>
+            <li class="map-route"><span>多模态扩散 Transformer（MMDiT）<small>基于 Transformer</small></span><span class="map-edge">用在</span><span class="route-model">Stable Diffusion 3</span><span class="map-edge">用于</span><span>文字生成图片</span></li>
+            <li class="map-route"><span>扩散 Transformer（DiT）<small>基于 Transformer</small></span><span class="map-edge">用在</span><span class="route-model">Seedance 1.0、1.5 Pro</span><span class="map-edge">用于</span><span>文字或图片生成视频</span></li>
+            <li class="map-route"><span>多层感知机（MLP）</span><span class="map-edge">用在</span><span class="route-model">DLRM</span><span class="map-edge">用于</span><span>个性化推荐</span></li>
+            <li class="map-route"><span>图神经网络（GNN）</span><span class="map-edge">用在</span><span class="route-model">GraphCast</span><span class="map-edge">用于</span><span>天气预报</span></li>
+          </ul>
+          <p class="source-note">从 Whisper 和 Deep Speech 2 可以看到，同一种用途可以用不同架构实现。一个模型也可以组合多种计算结构。</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="lesson" aria-labelledby="check-title">
+      <h2 id="check-title">下次看到一个 AI 名词，问这三件事</h2>
+      <ol class="memory">
+        <li><strong>是什么模型？</strong> GPT 是一个大语言模型家族。</li>
+        <li><strong>怎么组织计算？</strong> Transformer 是 GPT 采用的网络架构。</li>
+        <li><strong>能用来做什么？</strong> 对话、写作和生成代码都是用途。</li>
+      </ol>
+      <details class="disclosure">
+        <summary>试一题：Whisper、Transformer、自动字幕分别是什么？</summary>
+        <div class="disclosure-body">
+          <p><strong>Whisper 是模型，Transformer 是架构，自动字幕是用途。</strong> 在完整关系图里还能找到另一条生成字幕所需的语音识别路径：Deep Speech 2 也能把语音转成文字。</p>
+        </div>
+      </details>
+      <details class="disclosure">
+        <summary>参考资料</summary>
+        <div class="disclosure-body">
+          <ul class="source-list">
+            <li>人工神经网络与语言模型：<a href="https://doi.org/10.1037/h0042519">感知机</a>、<a href="https://arxiv.org/abs/1706.03762">Transformer</a>、<a href="https://arxiv.org/abs/2005.14165">GPT-3</a>、<a href="https://arxiv.org/abs/2303.08774">GPT-4</a></li>
+            <li>语音与视觉识别：<a href="https://arxiv.org/abs/2212.04356">Whisper</a>、<a href="https://arxiv.org/abs/1512.02595">Deep Speech 2</a>、<a href="https://arxiv.org/abs/2010.11929">ViT</a>、<a href="https://arxiv.org/abs/1512.03385">ResNet</a></li>
+            <li>图像与视频生成：<a href="https://arxiv.org/abs/2403.03206">Stable Diffusion 3</a>、<a href="https://arxiv.org/html/2506.09113v1">Seedance 1.0</a>、<a href="https://arxiv.org/abs/2512.13507">Seedance 1.5 Pro</a></li>
+            <li>推荐与预报：<a href="https://arxiv.org/abs/1906.00091">DLRM</a>、<a href="https://deepmind.google/research/publications/22598/">GraphCast</a></li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <footer class="footer">
+      <a href="../ui-thread/index.html">上一篇：别让前台跑去后厨</a>
+      <a href="../../index.html#articles">返回 BesPedia 文章列表</a>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const examples = {
+        rain: { context: "外面下雨了，窗户还开着。", answer: "关上" },
+        stuffy: { context: "房间里很闷，窗户还关着。", answer: "打开" }
+      };
+      const demo = document.getElementById("demo-interactive");
+      const context = document.getElementById("completion-context");
+      const blank = document.getElementById("completion-blank");
+      const answer = document.getElementById("completion-answer");
+      const period = document.getElementById("completion-period");
+      const reveal = document.getElementById("reveal-completion");
+      const selectedExample = () => examples[demo.querySelector("input:checked").value];
+
+      function showCompletion(showAnswer) {
+        const example = selectedExample();
+        context.textContent = example.context;
+        answer.textContent = showAnswer ? example.answer : "";
+        blank.hidden = showAnswer;
+        answer.hidden = !showAnswer;
+        period.hidden = !showAnswer;
+        reveal.setAttribute("aria-expanded", String(showAnswer));
+        reveal.textContent = showAnswer ? "收起续写" : "揭晓续写";
+      }
+
+      demo.addEventListener("change", () => showCompletion(false));
+      reveal.addEventListener("click", () => showCompletion(answer.hidden));
+      showCompletion(false);
+      demo.hidden = false;
+      document.getElementById("demo-fallback").hidden = true;
+
+      const map = document.getElementById("main-map");
+      const mapNodes = [...map.querySelectorAll("[data-map-node]")];
+
+      function selectNode(activeNode) {
+        for (const node of mapNodes) {
+          const selected = node === activeNode;
+          node.setAttribute("aria-pressed", String(selected));
+          document.getElementById(node.getAttribute("aria-controls")).hidden = !selected;
+        }
+      }
+
+      for (const node of mapNodes) {
+        node.disabled = false;
+        node.addEventListener("click", () => selectNode(node));
+      }
+      selectNode(mapNodes[0]);
+
+      // 打印展开全部资料，退出打印时恢复读者刚才的阅读状态。
+      let printDisclosures = null;
+      window.addEventListener("beforeprint", () => {
+        if (printDisclosures) return;
+        printDisclosures = [...document.querySelectorAll("details:not([open])")];
+        for (const details of printDisclosures) details.open = true;
+      });
+      window.addEventListener("afterprint", () => {
+        if (!printDisclosures) return;
+        for (const details of printDisclosures) details.open = false;
+        printDisclosures = null;
+      });
+
+      const termHelpItems = [...document.querySelectorAll("[data-term-help]")];
+
+      function positionTermHelp(item) {
+        const popover = item.querySelector(".term-help__popover");
+        const viewportWidth = document.documentElement.clientWidth;
+        const edgeGap = 16;
+        delete item.dataset.place;
+
+        if (window.getComputedStyle(popover).position === "fixed") return;
+
+        const anchorLeft = item.getBoundingClientRect().left;
+        const rightLimit = viewportWidth - popover.offsetWidth - edgeGap;
+        const left = Math.max(edgeGap, Math.min(anchorLeft, rightLimit));
+        // 调整实际布局位置，避免移动提示后保留原来的横向溢出范围。
+        item.style.setProperty("--term-left", `${left - anchorLeft}px`);
+        item.style.setProperty("--term-right", "auto");
+
+        if (popover.getBoundingClientRect().top < edgeGap) item.dataset.place = "below";
+      }
+
+      function dismissTermHelp(item) {
+        item.dataset.open = "false";
+        item.dataset.dismissed = "true";
+        item.querySelector(".term-help__button").setAttribute("aria-expanded", "false");
+      }
+
+      for (const item of termHelpItems) {
+        const button = item.querySelector(".term-help__button");
+        positionTermHelp(item);
+        function previewTermHelp() {
+          delete item.dataset.dismissed;
+          positionTermHelp(item);
+        }
+        item.addEventListener("mouseenter", previewTermHelp);
+        item.addEventListener("focusin", previewTermHelp);
+        button.addEventListener("click", () => {
+          if (item.dataset.open === "true") {
+            dismissTermHelp(item);
+            return;
+          }
+          for (const otherItem of termHelpItems) {
+            if (otherItem !== item) dismissTermHelp(otherItem);
+          }
+          previewTermHelp();
+          item.dataset.open = "true";
+          button.setAttribute("aria-expanded", "true");
+        });
+      }
+
+      document.addEventListener("click", (event) => {
+        if (event.target.closest("[data-term-help]")) return;
+        for (const item of termHelpItems) dismissTermHelp(item);
+      });
+      window.addEventListener("resize", () => {
+        for (const item of termHelpItems) positionTermHelp(item);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        for (const item of termHelpItems) dismissTermHelp(item);
+      });
+    })();
+  </script>
+</body>
+</html>
